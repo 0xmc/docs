@@ -160,7 +160,6 @@ In addition to the [limitations that apply to all of Compute](/compute/limitatio
 
 - Images must be packaged with `datumctl compute build`, and must target x86_64.
 - The root filesystem is held in memory. The unpacked image counts against the Instance's 2 GiB of memory.
-- Environment variables from a whole ConfigMap or Secret (`envFrom`) aren't supported. Use `env[].valueFrom` for each key.
 - Linux capabilities can't be added, and container security context settings have no effect.
 - Crash details are limited. An Instance whose program exits at startup can stay `Starting` instead of reporting a crash. If an Instance stays `Starting` for more than a few minutes, run `datumctl compute build --analyze` on the image.
 

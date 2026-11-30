@@ -106,7 +106,7 @@ env:
 
 ## Set variables from a whole ConfigMap or Secret
 
-On `general-purpose` workloads, you can turn every key of a ConfigMap or Secret into an environment variable. To do so with flags, pass `--env-from-configmap` or `--env-from-secret` as `NAME` or `NAME:PREFIX_`. The following command loads every key from `api-config` with the prefix `APP_`, and every key from `api-secrets` without a prefix:
+You can turn every key of a ConfigMap or Secret into an environment variable. To do so with flags, pass `--env-from-configmap` or `--env-from-secret` as `NAME` or `NAME:PREFIX_`. The following command loads every key from `api-config` with the prefix `APP_`, and every key from `api-secrets` without a prefix:
 
 ```bash
 datumctl compute deploy WORKLOAD_NAME \
@@ -134,8 +134,6 @@ envFrom:
   - secretRef:
       name: api-secrets
 ```
-
-The `unikernel` runtime class doesn't support `envFrom`. On `unikernel` workloads, set each variable with `valueFrom` instead.
 
 ## Mount a ConfigMap or Secret as files
 
@@ -322,7 +320,7 @@ spec:
         minReplicas: 1
 ```
 
-To use this example on the `unikernel` class, change `runtime.class` to `unikernel` and remove the `envFrom` entry.
+To use this example on the `unikernel` class, change `runtime.class` to `unikernel`.
 
 ## Limits
 

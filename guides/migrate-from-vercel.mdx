@@ -1,7 +1,7 @@
 ---
 title: "Migrate from Vercel to Compute"
 sidebarTitle: "Migrate from Vercel"
-description: "Move a Node server-rendered app from Vercel to a Datum Compute workload: containerize it, move environment variables into a Secret, deploy, switch your domain, and replace Vercel-only features."
+description: "Move a Node server-rendered app from Vercel to a Datum Compute workload: package it as a unikernel, move environment variables into a Secret, deploy, switch your domain, and replace Vercel-only features."
 ---
 
 {/* Draft. Source: the migrate-from-vercel-to-datum-compute recipe (agents.datum.net/recipes), rewritten against the current Compute, ALB and datumctl pages.
@@ -11,14 +11,16 @@ description: "Move a Node server-rendered app from Vercel to a Datum Compute wor
   Compute is in preview, and the `v1alpha` API can change.
 </Note>
 
-This guide moves a Node server-rendered app from Vercel to a Compute workload on the `general-purpose` runtime. When you finish, your app runs as a container with its secrets, a public URL, a rollback path, and deploys from CI.
+This guide moves a Node server-rendered app from Vercel to a Compute workload on the `unikernel` runtime class. When you finish, your app runs as a unikernel with its secrets, a public URL, a rollback path, and deploys from CI.
+
+A unikernel is a single-purpose virtual machine that carries only the operating system code your app uses. It starts in a fraction of a second. You write an ordinary Dockerfile, and `datumctl compute build` packages it into an image that Compute can boot. For more information, see [Build and deploy a unikernel](/compute/runtimes/unikernels).
 
 ## How Vercel concepts map to Compute
 
 | Vercel | Datum |
 | --- | --- |
 | Project | A Datum project, plus one workload for each app and environment |
-| Build on push | You build and push a container image, for example in GitHub Actions |
+| Build on push | You build and push a unikernel image with `datumctl compute build`, for example in GitHub Actions |
 | Deployment | A rollout to a new image tag |
 | Environment variables | A Secret, imported with `--env-from-secret` |
 | `vercel.app` URL | A `*.datumproxy.net` URL that `deploy` prints |
@@ -33,15 +35,18 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
 - Install `datumctl` and the `compute` plugin, and log in. For more information, see [Compute commands](/datumctl/compute/overview).
 - Enable Compute for your project. Compute turns on the first time you run a `datumctl compute` command in the project. For more information, see [Limits and quotas](/compute/limits-and-quotas#enable-compute).
 - Use an app that runs as a long-lived Node server. Your framework needs a server build, not a Vercel-only build output.
+- Use compute plugin v0.12.0 or later, which adds `datumctl compute logs`. To upgrade, run `datumctl plugin upgrade compute`.
+- Install the `alb` plugin with `datumctl plugin install alb`. You use it to attach a domain and to set basic authentication.
+- Run Docker with BuildKit enabled, and log in to your registry with `docker login`. `datumctl compute build` uses your local Docker credentials.
 - Choose a place to push images. For a private registry, see [Use images from a private registry](/compute/configuration#use-images-from-a-private-registry).
 
 ## Migrate the app
 
 <Steps>
-  <Step title="Containerize the app">
-    Vercel builds your app for you. On Compute, you provide the image. The following Dockerfile builds an Astro app with the Node adapter. Adjust the build output paths and the `CMD` for your framework:
+  <Step title="Package the app as a unikernel image">
+    Vercel builds your app for you. On Compute, you provide the image. The following `Dockerfile.datum` builds an Astro app with the Node adapter. `datumctl compute build` uses `Dockerfile.datum` if it exists, and `Dockerfile` otherwise. Adjust the build output paths and the `CMD` for your framework:
 
-    ```dockerfile
+    ```dockerfile Dockerfile.datum
     FROM node:22-slim AS builder
     WORKDIR /app
     COPY package*.json ./
@@ -54,10 +59,9 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
     ENV NODE_ENV=production
     ENV PORT=4321
     ENV HOST="::"
-    COPY --from=builder --chown=node:node /app/dist ./dist
-    COPY --from=builder --chown=node:node /app/node_modules ./node_modules
-    COPY --from=builder --chown=node:node /app/package.json ./
-    USER node
+    COPY --from=builder /app/dist ./dist
+    COPY --from=builder /app/node_modules ./node_modules
+    COPY --from=builder /app/package.json ./
     EXPOSE 4321
     CMD ["node", "./dist/server/entry.mjs"]
     ```
@@ -68,15 +72,24 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
     - **Serve plain HTTP on one port.** The load balancer terminates TLS. You pass the port as `--http-port` when you deploy.
     - **Keep secrets out of the image.** Add `.env*` to `.dockerignore`. Secrets arrive at runtime from a Secret.
     - **Tag every build with a new, unique tag.** Datum doesn't replace an Instance when the image tag is unchanged, so a moved tag does nothing.
+    - **Keep the final image small.** A unikernel holds its root filesystem in memory, and the unpacked image counts against the Instance's 2 GiB of memory. Run `npm prune --omit=dev`, as the Dockerfile does, and copy only what the server needs.
+    - **Include everything the app loads.** The final stage needs Node, its shared libraries, and any native modules. A native module such as `sharp` loads shared libraries at runtime.
 
-    Build and push the image. On Apple Silicon, build for `linux/amd64`:
+    Check the image for compatibility before you push it. The analysis reports a missing library, a wrong architecture, or an entrypoint that needs a shell the image doesn't include:
 
     ```bash
-    docker buildx build --platform linux/amd64 \
-      -t ghcr.io/ORG/APP:v1.0.0 --push .
+    datumctl compute build --analyze .
     ```
 
-    A new GitHub Container Registry package is private, and Datum pulls without credentials unless you configure a pull Secret. Either make the package public in the GitHub package settings, or follow the private registry steps in [Configuration](/compute/configuration#use-images-from-a-private-registry).
+    To apply the Dockerfile changes that the report suggests, run `datumctl compute build --fix .`. The analysis can't detect libraries that your app loads at runtime with `dlopen`, so copy those files into the image yourself.
+
+    Build always targets `linux/amd64`, so you don't need `--platform` on Apple Silicon. Build the image and push it to your registry:
+
+    ```bash
+    datumctl compute build --push --output ghcr.io/ORG/APP:v1.0.0 .
+    ```
+
+    A new GitHub Container Registry package is private, and the workload pulls the image anonymously unless you configure a pull Secret. Either make the package public in the GitHub package settings, or follow the private registry steps in [Configuration](/compute/configuration#use-images-from-a-private-registry).
   </Step>
 
   <Step title="Move your environment variables into a Secret">
@@ -92,7 +105,7 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
 
     Drop the Vercel-only variables, such as `VERCEL`, `VERCEL_URL`, and `VERCEL_ENV`. If your code reads them, replace them with your own variables.
 
-    Create a Secret named `APP-secrets` in the `default` namespace, with one key for each variable. For the steps, see [Secrets](/operations/secrets#create-a-secret-with-datumctl). Create it with `datumctl apply`, then check for leftover Vercel placeholders. The following command prints key names only, never values:
+    Create a Secret named `APP-secrets` in the `default` namespace, with one key for each variable. For the steps, see [Secrets](/operations/secrets#create-a-secret-with-datumctl). Use the same names for the keys as for the variables. Create it with `datumctl apply`, then check for leftover Vercel placeholders. The following command prints key names only, never values:
 
     ```bash
     datumctl get secret APP-secrets -n default -o json \
@@ -112,15 +125,17 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
       --image=ghcr.io/ORG/APP:v1.0.0 \
       --location=us-central-1 \
       --http-port=4321 \
-      --runtime-class=general-purpose \
+      --runtime-class=unikernel \
       --env="HOST=::" \
       --env-from-secret=APP-secrets \
       --yes
     ```
 
+    `unikernel` is the default runtime class, and naming it makes the choice clear to anyone who reads the command later. A workload keeps its runtime class. To change it, deploy under a new name and destroy the old workload.
+
     The last line of the output is the public URL. For the locations that your project can use, see [Placement and scaling](/compute/placement-and-scaling#locations).
 
-    Use `general-purpose` for a standard container image. The `unikernel` runtime needs `datumctl compute build` instead of `docker build`. A workload keeps its runtime class. To change it, deploy under a new name and destroy the old workload.
+    To build, push, and deploy in one command, pass `--build` instead of running `datumctl compute build` first. It also applies the same fixes as `--fix`, which can rewrite your Dockerfile.
   </Step>
 
   <Step title="Verify before you switch traffic">
@@ -133,7 +148,7 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
 
     While a rollout runs, the edge can return an HTML error page instead of your app. Poll a health route until it returns `200` before you judge the result.
 
-    A new `*.datumproxy.net` hostname might not resolve on your machine right away. Look it up through a public resolver and pin the address:
+    A new `*.datumproxy.net` hostname might not resolve on your machine right away. Look it up through a public resolver and pin the address. If your machine has no IPv6 route, the request fails with no status code. Pin an IPv4 address from `dig +short A $H @1.1.1.1` instead:
 
     ```bash
     H=HOSTNAME.datumproxy.net
@@ -163,7 +178,7 @@ This guide moves a Node server-rendered app from Vercel to a Compute workload on
   </Step>
 
   <Step title="Deploy from CI">
-    Vercel deploys on every push. On Compute, build and push the image in your pipeline, then run `datumctl compute deploy` with the new tag. Log in as a service account. For the workflow, see [GitHub Actions](/datumctl/cicd/github-actions), and for service accounts, see [Service accounts](/projects/service-accounts).
+    Vercel deploys on every push. On Compute, build and push the image in your pipeline with `datumctl compute build --push`, then run `datumctl compute deploy` with the new tag. Log in as a service account. For the workflow, see [GitHub Actions](/datumctl/cicd/github-actions), and for service accounts, see [Service accounts](/projects/service-accounts).
 
     A common pattern is a push to `main` that deploys staging, and a published release that deploys production with the release tag. Don't run `destroy` in the pipeline, because it removes the URL and the load balancer settings.
   </Step>
@@ -201,7 +216,7 @@ read -s -p "Password: " password && echo
 printf '%s' "$password" | datumctl alb auth set APP --user admin --password-stdin
 ```
 
-Basic authentication protects every route on the load balancer, including health routes, and webhooks that call the URL get `401`. To protect a single route, use a `SecurityPolicy`. For both methods, see [Basic authentication](/alb/authentication/basic-auth).
+The credentials can take up to a minute to take effect, and a correct password returns `401` until then. Basic authentication protects every route on the load balancer, including health routes, and webhooks that call the URL get `401`. To protect a single route, use a `SecurityPolicy`. For both methods, see [Basic authentication](/alb/authentication/basic-auth).
 
 ## Replace Vercel-only features
 
@@ -216,7 +231,7 @@ Check each feature that your app uses. The examples use Astro and Node, and the 
 | Vercel Cron | Replace it with a GitHub Actions `schedule` workflow that calls a protected endpoint with a bearer secret. Compute has no scheduler. |
 | BotID | It works only behind Vercel's edge. Replace it, for example with a honeypot field, a minimum form-fill time, and a rate limit for each IP address. |
 | Runtime Cache (`@vercel/functions`) | Use another cache driver. An in-memory driver is fine for one replica. Invalidation reaches only the Instance that receives it, so use a shared store before you scale out. |
-| Image Optimization | The `sharp` image service of Astro works in the container. |
+| Image Optimization | The `sharp` image service of Astro can work in the unikernel. Run `datumctl compute build --analyze` to confirm that the final stage includes the shared libraries that `sharp` loads. |
 | `VERCEL_*` variables | Remove them. Read your own variables or the request hostname instead. |
 
 <Tip>
@@ -228,20 +243,23 @@ Check each feature that your app uses. The examples use Astro and Node, and the 
 - Preview URLs for each branch aren't available.
 - Vercel-managed features such as Edge and Serverless Functions, ISR and its cache, Analytics, and Web Vitals have no direct equivalent. Check each one that your app uses.
 - With more than one replica, the cache and any in-memory state are no longer shared. Add a shared store before you scale out.
+- The unikernel holds its root filesystem in memory, and Instances have 1 vCPU and 2 GiB of memory. If your app needs more memory or a large filesystem, it doesn't fit. For all limits, see [Unikernel limitations](/compute/runtimes/unikernels#limitations).
 - Use scoped tokens in the Secret, not personal ones, before you move real traffic.
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 | --- | --- |
-| The app starts but never answers | The server is bound to `0.0.0.0`. Redeploy with the app listening on `::`, for example with `--env="HOST=::"`. |
+| The app starts but never answers, and the edge returns `503` | The server is bound to `0.0.0.0`. Redeploy with the app listening on `::`, for example with `--env="HOST=::"`. |
 | `Unsupported value` for a location | Datum rejects locations that your project can't use, and the error lists the ones that it accepts. Use one of those. |
 | The image won't pull | The registry package is private. Make it public, or configure a pull Secret. |
+| The workload doesn't boot a plain `docker build` image | The unikernel runtime class needs an image built with `datumctl compute build`. Rebuild and push the image with that command. |
 | The Secret has `[SENSITIVE]` values | `vercel env pull` can't export Sensitive variables. Get the real values, then run the placeholder check again. |
+| The Instance stays `Starting` | The program exited at startup, and the unikernel doesn't report crash details. Run `datumctl compute build --analyze .` to find a missing library, a wrong architecture, or a missing shell. Also check that the app can start with its variables set. |
 | An HTML error page right after a deploy | The rollout is still in progress. Poll a health route until it returns `200`. |
-| `401` on every URL | Basic authentication is on. Send credentials, or remove it with `datumctl alb auth`. |
+| `401` on every URL | Basic authentication is on. Send credentials, or remove it with `datumctl alb auth unset APP`. |
 | A Secret change has no effect | Instances read a Secret only at start. Run `datumctl compute restart APP`. |
-| A redeploy of the same tag does nothing | Datum doesn't replace an Instance for an unchanged tag. Use a new tag. |
+| A redeploy of the same tag does nothing | Datum doesn't replace an Instance for an unchanged tag. Use a new tag. With `--build`, the deploy pins the image by digest, but a new tag keeps rollbacks clear. |
 
 For other problems, see [Compute troubleshooting](/compute/troubleshooting).
 
