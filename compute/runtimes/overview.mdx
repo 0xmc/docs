@@ -22,7 +22,7 @@ The following table compares the two classes:
 | Startup time | Several seconds, mostly spent booting a kernel and pulling the image. | A fraction of a second after the image is pulled. |
 | Overhead per Instance | Higher | Very low |
 | Root filesystem | The image filesystem. | Held in memory, so the unpacked image size counts against the Instance's 2 GiB of memory. |
-| Environment variables from a whole ConfigMap or Secret (`envFrom`) | Supported | Not supported. Use `env[].valueFrom` for each key instead. |
+| Environment variables from a whole ConfigMap or Secret (`envFrom`) | Supported | Supported |
 | ConfigMap and Secret volumes | Supported | Supported |
 | Disk volumes | Not supported | Not supported |
 | Private registry credentials (`imagePullSecrets`) | Supported | Supported |
@@ -34,7 +34,7 @@ The following table compares the two classes:
 Choose `general-purpose` in the following cases:
 
 - You want to run an existing container image without repackaging it.
-- Your app needs `envFrom`, extra Linux capabilities, setuid binaries, or a large filesystem.
+- Your app needs extra Linux capabilities, setuid binaries, or a large filesystem.
 
 Choose `unikernel` in the following cases:
 
