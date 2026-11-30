@@ -118,24 +118,45 @@ A unikernel is a single-purpose virtual machine that carries only the operating 
   </Step>
 
   <Step title="Deploy the workload">
-    Run the command from a folder outside your repository. It writes a `workload.yaml` file into the current folder, which you shouldn't commit:
+    A deploy writes a `workload.yaml` file into the current folder, which you shouldn't commit. Create an empty folder outside your repository, and run the deploy from there. Choose one of the following paths:
 
-    ```bash
-    datumctl compute deploy APP \
-      --image=ghcr.io/ORG/APP:v1.0.0 \
-      --location=us-central-1 \
-      --http-port=4321 \
-      --runtime-class=unikernel \
-      --env="HOST=::" \
-      --env-from-secret=APP-secrets \
-      --yes
-    ```
+    <Tabs>
+      <Tab title="Deploy the image you pushed">
+        Use the image that you built and pushed in the previous steps. This path needs no source files, so you can run it from the empty folder:
+
+        ```bash
+        datumctl compute deploy APP \
+          --image=ghcr.io/ORG/APP:v1.0.0 \
+          --location=us-central-1 \
+          --http-port=4321 \
+          --runtime-class=unikernel \
+          --env="HOST=::" \
+          --env-from-secret=APP-secrets \
+          --yes
+        ```
+      </Tab>
+      <Tab title="Build and deploy from source">
+        This path replaces the separate build and push. `--build` needs your app's source and its `Dockerfile.datum` or `Dockerfile`, so pass the path to your app's root folder. Run the command from the empty folder, and replace `PATH_TO_APP` with that path, such as `../my-app`:
+
+        ```bash
+        datumctl compute deploy APP \
+          --build=PATH_TO_APP \
+          --image=ghcr.io/ORG/APP:v1.0.0 \
+          --location=us-central-1 \
+          --http-port=4321 \
+          --runtime-class=unikernel \
+          --env="HOST=::" \
+          --env-from-secret=APP-secrets \
+          --yes
+        ```
+
+        Without a value, `--build` uses the current folder, which builds the wrong app if you run the command from the empty folder. The command builds the image, applies the same fixes as `--fix`, which can rewrite your Dockerfile, pushes the image, and deploys it pinned by digest.
+      </Tab>
+    </Tabs>
 
     `unikernel` is the default runtime class, and naming it makes the choice clear to anyone who reads the command later. A workload keeps its runtime class. To change it, deploy under a new name and destroy the old workload.
 
     The last line of the output is the public URL. For the locations that your project can use, see [Placement and scaling](/compute/placement-and-scaling#locations).
-
-    To build, push, and deploy in one command, pass `--build` instead of running `datumctl compute build` first. It also applies the same fixes as `--fix`, which can rewrite your Dockerfile.
   </Step>
 
   <Step title="Verify before you switch traffic">
@@ -231,7 +252,7 @@ Check each feature that your app uses. The examples use Astro and Node, and the 
 | Vercel Cron | Replace it with a GitHub Actions `schedule` workflow that calls a protected endpoint with a bearer secret. Compute has no scheduler. |
 | BotID | It works only behind Vercel's edge. Replace it, for example with a honeypot field, a minimum form-fill time, and a rate limit for each IP address. |
 | Runtime Cache (`@vercel/functions`) | Use another cache driver. An in-memory driver is fine for one replica. Invalidation reaches only the Instance that receives it, so use a shared store before you scale out. |
-| Image Optimization | The `sharp` image service of Astro can work in the unikernel. Run `datumctl compute build --analyze` to confirm that the final stage includes the shared libraries that `sharp` loads. |
+| Image Optimization | The `sharp` image service of Astro can work in the unikernel, but `--analyze` can't confirm it, because `sharp` loads its libraries at runtime. After you deploy, request a page or route that resizes an image with `sharp`, and check that it returns the image. |
 | `VERCEL_*` variables | Remove them. Read your own variables or the request hostname instead. |
 
 <Tip>
