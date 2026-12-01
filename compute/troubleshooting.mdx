@@ -81,6 +81,16 @@ If you can't resolve a problem, contact [support@datum.net](mailto:support@datum
 
 To open an interactive shell or run a command in a running `general-purpose` Instance, see [Instance shell](/compute/instance-shell). A shell needs the Instance to be running and the image to include `sh`. If the container exits too quickly to open a shell (`InstanceNotRunning`), read its logs instead. To read Instance output and CPU and memory usage, see [Observability](/compute/observability).
 
+## Still stuck? Ask Patch
+
+If the steps above don't find the cause, ask Patch, Datum's own assistant, before you keep guessing. Patch uses the diagnostic tools of the Datum services in your project and works with your account's permissions. People and agents can both run it:
+
+```bash
+datumctl assistant chat "Why is the api-backend workload not available?"
+```
+
+Patch doesn't change anything without your approval. If `datumctl assistant` isn't installed, see [AI assistant](/datumctl/ai/assistant).
+
 ## What's next
 
 - To check quota and review limits, see [Limits and quotas](/compute/limits-and-quotas).
