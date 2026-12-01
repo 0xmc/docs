@@ -48,7 +48,7 @@ Each Instance reports its own status, and the workload summarizes the status of 
 | Placement | A named set of locations and the minimum number of Instances to run in each one. |
 | Location | A Datum Cloud region where Instances run, such as `us-central-1` (Dallas). |
 | Instance | One running copy of your workload in one location. Each Instance has 1 vCPU and 2 GiB of memory. |
-| Runtime class | The execution tier for a workload's Instances: `general-purpose` or `unikernel`. You choose it when you create the workload. |
+| Runtime class | The execution tier for a workload's Instances: `general-purpose` or `microvm`. You choose it when you create the workload. |
 | Network | The private network your Instances attach to. `datumctl compute deploy` uses a network named `default`. |
 | ALB | Datum's [Application Load Balancer](/alb/overview), which serves public HTTP and HTTPS traffic to your workload's Instances. |
 
@@ -57,9 +57,9 @@ Each Instance reports its own status, and the workload summarizes the status of 
 Compute offers two runtime classes. Both give each Instance its own kernel.
 
 - **General purpose (`general-purpose`):** Runs standard Linux container images without changes. Instances take several seconds to start.
-- **Unikernel (`unikernel`):** Runs a specially packaged image as a unikernel that starts in a fraction of a second, with very little overhead per Instance. You package the image with `datumctl compute build`.
+- **Unikernel (`microvm`):** Runs a specially packaged image as a unikernel that starts in a fraction of a second, with very little overhead per Instance. You package the image with `datumctl compute build`.
 
-If you don't name a runtime class, Datum uses `unikernel`. For a detailed comparison, see [Choose a runtime class](/compute/runtimes/overview).
+If you don't name a runtime class, Datum uses `microvm`. For a detailed comparison, see [Choose a runtime class](/compute/runtimes/overview).
 
 ## Ways to work with Compute
 
