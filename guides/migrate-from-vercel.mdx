@@ -13,7 +13,7 @@ description: "Move a Node server-rendered app from Vercel to a Datum Compute wor
 
 This guide moves a Node server-rendered app from Vercel to a Compute workload on the `unikernel` runtime class. When you finish, your app runs as a unikernel with its secrets, a public URL, a rollback path, and deploys from CI.
 
-A unikernel is a single-purpose virtual machine that carries only the operating system code your app uses. It starts in a fraction of a second. You write an ordinary Dockerfile, and `datumctl compute build` packages it into an image that Compute can boot. For more information, see [Build and deploy a unikernel](/compute/runtimes/unikernels).
+A unikernel is a single-purpose virtual machine that carries only the operating system code your app uses. It starts in a fraction of a second. You write an ordinary Dockerfile, and `datumctl compute build` packages it into an image that Compute can boot. For more information, see [Build and deploy a unikernel](/compute/runtimes/microvm).
 
 ## How Vercel concepts map to Compute
 
@@ -264,7 +264,7 @@ Check each feature that your app uses. The examples use Astro and Node, and the 
 - Preview URLs for each branch aren't available.
 - Vercel-managed features such as Edge and Serverless Functions, ISR and its cache, Analytics, and Web Vitals have no direct equivalent. Check each one that your app uses.
 - With more than one replica, the cache and any in-memory state are no longer shared. Add a shared store before you scale out.
-- The unikernel holds its root filesystem in memory, and Instances have 1 vCPU and 2 GiB of memory. If your app needs more memory or a large filesystem, it doesn't fit. For all limits, see [Unikernel limitations](/compute/runtimes/unikernels#limitations).
+- The unikernel holds its root filesystem in memory, and Instances have 1 vCPU and 2 GiB of memory. If your app needs more memory or a large filesystem, it doesn't fit. For all limits, see [Unikernel limitations](/compute/runtimes/microvm#limitations).
 - Use scoped tokens in the Secret, not personal ones, before you move real traffic.
 
 ## Troubleshooting
