@@ -10,7 +10,7 @@ Each entry links to the original announcement in our [changelog discussions](htt
 <Update label="December 3, 2026" description="Networking" tags={["New", "Early access"]}>
   ## Public IPv4 for NLBs in the portal
 
-  The [Cloud Portal](https://cloud.datum.net) now lets you give a Network Load Balancer (NLB) a public IPv4 address next to its IPv6 address, when you create the NLB or add or edit a listener. The NLB overview shows each listener's IPv4 address beside its IPv6 address.
+  The network-services-operator [v0.45.0](https://github.com/datum-cloud/network-services-operator/releases/tag/v0.45.0) release adds public IPv4 to Network Load Balancers (NLBs) in the [Cloud Portal](https://cloud.datum.net). Once it is deployed with Cloud Portal v0.26.0 or later, you can give an NLB a public IPv4 address next to its IPv6 address when you create it or add or edit a listener. The NLB overview then shows each listener's IPv4 address beside its IPv6 address.
 
   - **Offered within quota:** the **IPv6 + IPv4** option is selectable only when your project has public IPv4 quota left. Otherwise it is dimmed, and **Request IPv4 address** opens a prefilled request for more.
   - **One address per location:** each location the NLB serves takes one IPv4 address. Locations beyond your quota show as refused on the NLB page until more is granted.
@@ -26,9 +26,9 @@ Each entry links to the original announcement in our [changelog discussions](htt
 <Update label="December 3, 2026" description="Networking" tags={["Improved"]}>
   ## Service edits and quota refusals in the portal
 
-  The **Services** tab of a Galactic VPC network in the [Cloud Portal](https://cloud.datum.net) can now edit a service's workload and ports, if you're allowed to update services. The tab lists the services on that network and tucks the rest into a collapsed section. Services with custom selectors or port ranges stay read-only in the form, so change them with `datumctl network service update`.
+  The network-services-operator [v0.45.0](https://github.com/datum-cloud/network-services-operator/releases/tag/v0.45.0) release changes network services in the [Cloud Portal](https://cloud.datum.net), taking effect once it is deployed. The **Services** tab of a Galactic VPC network can edit a service's workload and ports, if you're allowed to update services. The tab lists the services on that network and tucks the rest into a collapsed section. Services with custom selectors or port ranges stay read-only in the form, so change them with `datumctl network service update`.
 
-  Your project's activity feed now also records when a quota refuses to create a load balancer, connector, gateway or connector advertisement. Before, these refusals left no entry.
+  Your project's activity feed also records when a quota refuses to create a load balancer, connector, gateway or connector advertisement. Before, these refusals left no entry.
 
   See [Change a network service](/galactic-vpc/networks/network-services#change-a-network-service).
 
@@ -38,7 +38,7 @@ Each entry links to the original announcement in our [changelog discussions](htt
 <Update label="December 3, 2026" description="Networking" tags={["Improved"]}>
   ## Connector DNS records list only public addresses
 
-  Each connector's DNS record now carries only its relay and its public addresses. Datum drops every non-public address, and every value that is not an IP address, at the record's next update.
+  In the network-services-operator [v0.45.0](https://github.com/datum-cloud/network-services-operator/releases/tag/v0.45.0) release, each connector's DNS record carries only its relay and its public addresses. Once the release is deployed, Datum drops every non-public address, and every value that is not an IP address, at the record's next update.
 
   A peer on the connector's own private network no longer finds that private address in the record. A connector with no relay and only non-public addresses gets no record, and its status says that it has no public address.
 
@@ -50,7 +50,7 @@ Each entry links to the original announcement in our [changelog discussions](htt
 <Update label="December 1, 2026" description="DNS and domains" tags={["Improved"]}>
   ## HTTP domain verification reaches only public addresses
 
-  Domain verification over HTTP now connects only to public addresses. Datum checks the address after DNS resolution and on every redirect, and follows at most five redirects.
+  In the network-services-operator [v0.44.1](https://github.com/datum-cloud/network-services-operator/releases/tag/v0.44.1) release, domain verification over HTTP connects only to public addresses, taking effect once the release is deployed. Datum checks the address after DNS resolution and on every redirect, and follows at most five redirects.
 
   When the token URL or a redirect leads to a private or other non-public address, Datum doesn't fetch the token. The domain's `VerifiedHTTP` condition reports `AddressNotPublic` with guidance, instead of the endpoint's reply. Serve the token from a public address, or verify with the DNS record.
 
