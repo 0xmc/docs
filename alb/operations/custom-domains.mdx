@@ -47,7 +47,7 @@ datumctl get domains --project your-project-id
 datumctl describe domain example-com --project your-project-id
 ```
 
-Create that record exactly as given, at your DNS provider. Then leave it — Datum picks it up on its own once it is publicly visible. There is no command to force a re-check, and no deadline, because this step waits on you rather than on Datum.
+Create that record exactly as given, at your DNS provider. Or, if the domain is registered and has a served Datum DNS zone, delegate it to Datum's nameservers at your registrar and the step completes without a record. A subdomain needs the record, or its parent domain verified. Then leave it — Datum picks it up on its own once it is publicly visible. There is no command to force a re-check, and no deadline, because this step waits on you rather than on Datum.
 
 Three things look like a missing record and are not:
 
