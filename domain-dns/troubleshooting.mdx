@@ -44,7 +44,9 @@ A zone's domain name can't be changed after you create it. To use a different do
 
 A zone that Datum refuses reports reason `DNSZoneInUse` on both its `Accepted` and `Programmed` conditions, with a message such as `example.com is claimed by another project`. The zone has no nameservers and doesn't serve. To see the reason, run `datumctl dns zone describe example.com`.
 
-The name in the message is the one that conflicts. It can be a parent or a child of your zone's name. For example, a zone for `sub.example.com` conflicts with a zone for `example.com` in another project, and the reverse.
+If a zone in this same project already serves the name, the message reads `Zone NAMESPACE/NAME in this project already serves example.com.` Delete the duplicate zone.
+
+The name in the message is the one that conflicts. It can be a parent or a child of your zone's name. For example, a zone for `sub.example.com` conflicts with a zone for `example.com` in another project, and the reverse. A parent conflict reads `example.com, a parent of sub.example.com, is claimed by another project.`
 
 Datum retries a refused zone about every minute. When the other zone is deleted and its reservation ends, your zone starts serving on its own. You don't need to delete and recreate it.
 

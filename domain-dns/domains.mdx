@@ -45,11 +45,11 @@ datumctl get domain DOMAIN_NAME --project your-project-id -o yaml
 | --- | --- | --- |
 | DNS record | `status.verification.dnsRecord` (`name`, `type`, `content`) | Create the record exactly as given at the domain's DNS provider. |
 | HTTP token | `status.verification.httpToken` (`url`, `body`) | Serve `body` at `url`, over plain HTTP, from the domain itself. |
-| Delegation | None | Set Datum's nameservers for the domain at your registrar and keep a served [DNS zone](/domain-dns/operations#create-a-zone) for it. Needs no record. Verifies a registered domain only, not a subdomain. |
+| Delegation | None | Set Datum's nameservers for the domain at your registrar and keep a served [DNS zone](/domain-dns/operations#create-a-zone) for it. Needs no record. |
 
-Delegation completes on its own once the registrar publishes Datum's nameservers and the zone serves. If it hasn't, the domain's condition reason, such as `DNSZoneNameserverMismatch`, `DNSZoneNotReady`, or `DNSZoneNotFound`, says why. To verify a subdomain, use the DNS record or HTTP token, or verify its parent domain.
+Delegation completes on its own once the registrar publishes Datum's nameservers and the zone serves. If it hasn't, the domain's condition reason, such as `DNSZoneNameserverMismatch`, `DNSZoneNotReady`, or `DNSZoneNotFound`, says why. A subdomain that you don't delegate separately inherits its parent's nameservers and doesn't verify this way. Verify it with the DNS record or HTTP token, or verify its parent domain.
 
-Otherwise, use the DNS record unless you can't change the domain's DNS. The HTTP token only works when the domain already serves your own content: a domain that is parked at its registrar returns the registrar's page, so the token check fails.
+For a domain you can't delegate, use the DNS record unless you can't change the domain's DNS. The HTTP token only works when the domain already serves your own content: a domain that is parked at its registrar returns the registrar's page, so the token check fails.
 
 Datum fetches the HTTP token only from public addresses. It follows up to five redirects, and each one must also lead to a public address. If the token URL or a redirect leads to a private or other non-public address, Datum doesn't fetch the token and the domain's verification condition reports `AddressNotPublic`. Serve the token from a public address, or use the DNS record if the site is reachable only privately.
 
